@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🪖 작전명: 건강 사수 v6</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif; }
+  body { background:#313f25; color:#2e3322; min-height:100vh; display:flex; justify-content:center; padding:14px 14px 90px; }
+  .app { width:100%; max-width:430px; }
+  .header { background:linear-gradient(135deg,#b3252a,#7d1418); border:3px solid #ffd23f; border-radius:16px;
+    padding:16px; text-align:center; margin-bottom:12px; box-shadow:0 4px 14px rgba(0,0,0,.3); position:relative; }
+  .header h1 { font-size:1.28rem; color:#ffd23f; }
+  .header p { font-size:.76rem; margin-top:4px; color:#ffe9a8; }
+  .gear { position:absolute; right:10px; top:10px; background:none; border:none; font-size:1.1rem; cursor:pointer; opacity:.75; }
+  .demo-badge { display:none; position:absolute; left:10px; top:10px; background:#ffd23f; color:#3a2800;
+    font-size:.6rem; font-weight:800; padding:3px 7px; border-radius:8px; }
+  body.demo .demo-badge { display:block; }
+  .rank-card { background:#f4f1de; border:2px solid #5b6b43; border-radius:16px; padding:14px; margin-bottom:12px; text-align:center; }
+  .rank-emblem { min-height:46px; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .rank-name { font-size:1.3rem; font-weight:800; color:#8c1d21; margin:4px 0 2px; }
+  .rank-name .pencil { background:none; border:none; font-size:.85rem; cursor:pointer; opacity:.55; }
+  .rank-next { font-size:.72rem; color:#5b6b43; margin-bottom:8px; }
+  .bar-bg { background:#d8d2b8; border-radius:20px; height:20px; overflow:hidden; border:1px solid #5b6b43; }
+  .bar-fill { height:100%; border-radius:20px; background:linear-gradient(90deg,#e8b00f,#ff8c2e); width:0%;
+    transition:width .6s ease; display:flex; align-items:center; justify-content:flex-end;
+    font-size:.66rem; font-weight:700; color:#3a2800; padding-right:6px; }
+  .stats { display:flex; gap:6px; margin-top:10px; }
+  .stat { flex:1; background:#e6e1c5; border-radius:10px; padding:7px 3px; }
+  .stat .num { font-size:.92rem; font-weight:800; color:#8c1d21; }
+  .stat .lbl { font-size:.56rem; color:#5b6b43; }
+  .discharge-btn { display:none; width:100%; margin-top:10px; background:linear-gradient(135deg,#d4af37,#f5d76e,#d4af37);
+    border:2px solid #8c6d1f; color:#3a2800; font-size:.95rem; font-weight:800; padding:13px; border-radius:14px;
+    cursor:pointer; box-shadow:0 3px 8px rgba(0,0,0,.25); animation:glowpulse 1.6s ease-in-out infinite; }
+  @keyframes glowpulse { 0%,100%{box-shadow:0 0 4px rgba(212,175,55,.5);} 50%{box-shadow:0 0 16px rgba(212,175,55,.95);} }
+  .tabbar { position:fixed; bottom:0; left:0; right:0; display:flex; justify-content:center; z-index:50; }
+  .tabbar-inner { display:flex; gap:3px; background:#3e4a2e; border:2px solid #5b6b43; border-bottom:none;
+    border-radius:16px 16px 0 0; padding:8px 6px; width:100%; max-width:430px; }
+  .tab-btn { flex:1; background:none; border:none; color:#c9cfb3; font-size:.66rem; font-weight:700;
+    padding:9px 1px; border-radius:10px; cursor:pointer; }
+  .tab-btn.on { background:#b3252a; color:#ffd23f; }
+  .page { display:none; width:100%; box-sizing:border-box; } .page.on { display:block; }
+  .mission-title { display:flex; justify-content:space-between; align-items:center; margin:6px 2px 10px; }
+  .mission-title h2 { font-size:.95rem; color:#ffffff; }
+  .mission-title span { font-size:.7rem; color:#ffffff; }
+  .mission { width:100%; box-sizing:border-box; background:#f4f1de; border:2px solid #9aa87a; border-radius:16px; padding:11px 13px; margin-bottom:8px;
+    display:flex; align-items:center; gap:10px; cursor:pointer; user-select:none; transition:all .2s; }
+  .mission:active { transform:scale(.98); }
+  .mission.done { background:#dfe6c4; border-color:#d9a514; }
+  .mission.locked { opacity:.6; pointer-events:none; }
+  .mission.key { border-color:#d9821e; }
+  .mission.key.done { border-color:#d9a514; }
+  .mission .box { width:27px; height:27px; min-width:27px; border:2px solid #9aa87a; border-radius:8px;
+    display:flex; align-items:center; justify-content:center; font-size:.95rem; background:#fff; }
+  .mission.done .box { background:#ffd23f; border-color:#d9a514; }
+  .mission .txt { flex:1; }
+  .mission .txt .name { font-size:.86rem; font-weight:700; color:#2e3322; }
+  .keytag { font-size:.56rem; background:#b3252a; color:#ffd23f; border-radius:6px; padding:1px 5px; vertical-align:middle; }
+  .mission.done .txt .name { text-decoration:line-through; opacity:.7; }
+  .mission .txt .desc { font-size:.66rem; color:#6b7456; margin-top:2px; }
+  .mission .pts { font-size:.78rem; font-weight:800; color:#c0392b; }
+  .info-btn { background:#5b6b43; color:#f4f1de; border:none; border-radius:50%; width:22px; height:22px;
+    min-width:22px; font-size:.7rem; font-weight:800; cursor:pointer; }
+  .urine-result { font-size:.66rem; color:#8c1d21; margin-top:2px; font-weight:700; }
+  .pending-info { width:100%; box-sizing:border-box; background:#e6e1c5; border:1px dashed #8a9468; border-radius:16px; padding:10px;
+    text-align:center; font-size:.78rem; color:#5b6b43; margin:12px 0; }
+  .pending-info b { color:#8c1d21; }
+  .confirm-btn { width:100%; box-sizing:border-box; background:linear-gradient(135deg,#b3252a,#7d1418); border:2px solid #ffd23f;
+    color:#ffd23f; font-size:.98rem; font-weight:800; padding:14px; border-radius:16px; cursor:pointer; margin-bottom:8px; }
+  .confirm-btn:disabled { opacity:.55; cursor:default; }
+  .confirm-sub { text-align:center; font-size:.66rem; color:#ffffff; margin-bottom:10px; }
+  .nextday-btn { width:100%; box-sizing:border-box; background:#f4f1de; border:2px dashed #b3252a; color:#8c1d21;
+    font-size:.88rem; font-weight:800; padding:11px; border-radius:16px; cursor:pointer; display:none; }
+  body.demo .nextday-btn { display:block; }
+  .footer { text-align:center; font-size:.64rem; color:#ffffff; margin:16px 0 8px; line-height:1.6; }
+  .avatar-stage { width:100%; box-sizing:border-box; background:linear-gradient(180deg,#aac4e0,#8a9b6e); border:2px solid #5b6b43; border-radius:16px;
+    padding:18px 10px 12px; text-align:center; margin-bottom:12px; }
+  .avatar-wrap { position:relative; width:190px; height:220px; margin:0 auto; }
+  .av { position:absolute; }
+  .av-head { width:62px; height:56px; background:#ffce3d; border-radius:14px; left:64px; top:36px; z-index:3; }
+  .av-eye { width:8px; height:14px; background:#222; border-radius:4px; position:absolute; top:18px; }
+  .av-eye-star, .av-eye-heart { position:absolute; top:13px; font-size:15px; }
+  .av-wink { width:13px; height:4px; background:#222; border-radius:2px; position:absolute; top:24px; }
+  .av-smile { width:22px; height:9px; border-bottom:3px solid #222; border-radius:0 0 12px 12px; position:absolute; left:20px; top:34px; }
+  .av-torso { width:74px; height:62px; border-radius:8px; left:58px; top:94px; z-index:2; }
+  .av-arm { width:20px; height:58px; background:#ffce3d; border-radius:7px; top:96px; z-index:1; }
+  .av-leg { width:26px; height:52px; background:#3a3f33; border-radius:7px; top:156px; z-index:1; }
+  .acc-hat { left:62px; top:-22px; font-size:3.3rem; z-index:5; }
+  .acc-hat.hat-cap, .acc-hat.hat-cap2 { top:-10px; font-size:3rem; }
+  .acc-glasses { left:70px; top:44px; font-size:1.8rem; z-index:6; }
+  .acc-tag { width:18px; height:9px; background:#d11; border-radius:2px; left:66px; top:102px; z-index:4; border:1px solid #ffd23f; }
+  .acc-medal { left:94px; top:104px; font-size:1.25rem; z-index:4; }
+  .acc-goldmedal { left:62px; top:120px; font-size:1.25rem; z-index:4; }
+  .acc-flag { left:134px; top:66px; font-size:2.1rem; z-index:1; }
+  .acc-cape { width:84px; height:78px; border-radius:8px 8px 18px 18px; left:53px; top:92px; z-index:0; }
+  .acc-pet { left:0px; top:158px; font-size:2.2rem; z-index:4; }
+  .av-name { margin-top:8px; font-size:.9rem; font-weight:800; color:#8c1d21; }
+  .av-sub { font-size:.68rem; color:#4c573a; }
+  .coin-bar { display:flex; justify-content:center; gap:6px; margin-top:8px; font-size:.85rem; font-weight:800; color:#8c1d21; }
+  .cat-title { font-size:.82rem; color:#dfe6c4; font-weight:800; margin:14px 2px 8px; }
+  .item-grid { width:100%; box-sizing:border-box; display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .item-card { background:#f4f1de; border:2px solid #9aa87a; border-radius:14px; padding:9px 5px;
+    text-align:center; cursor:pointer; user-select:none; }
+  .item-card .ic { font-size:1.5rem; }
+  .item-card .nm { font-size:.64rem; font-weight:700; margin-top:3px; color:#2e3322; }
+  .item-card .rq { font-size:.56rem; color:#6b7456; margin-top:2px; }
+  .item-card.equipped { border-color:#d9a514; background:#ffe9a8; }
+  .item-card.locked { opacity:.5; }
+  .item-card.buyable { border-color:#d9821e; }
+  .item-card.buyable .rq { color:#c0392b; font-weight:800; }
+  .hof { width:100%; box-sizing:border-box; background:linear-gradient(180deg,#2b3322,#1d2418); border:2px solid #d9a514; border-radius:16px;
+    padding:14px 10px; margin-top:20px; text-align:center; }
+  .hof h3 { color:#ffd23f; font-size:.92rem; }
+  .hof .sub { color:#a8b89a; font-size:.64rem; margin:4px 0 12px; }
+  .hof-grid { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; }
+  .statue { background:linear-gradient(180deg,#3a4430,#2b3322); border:1px solid #5b6b43; border-radius:12px; padding:12px 8px 8px; width:132px; }
+  .statue .figure { position:relative; width:86px; height:100px; margin:0 auto;
+    filter:sepia(1) saturate(2.6) hue-rotate(-10deg) brightness(1.02) contrast(1.05); }
+  .statue .figure .inner { position:absolute; left:0; bottom:0; width:190px; height:220px; transform:scale(.45); transform-origin:bottom left; }
+  .statue .base { background:linear-gradient(180deg,#9a9a8c,#5e5e54); border-radius:4px; margin-top:6px;
+    padding:5px 2px; font-size:.58rem; font-weight:800; color:#fff; text-shadow:0 1px 1px #000; line-height:1.5; }
+  .rank-ladder { width:100%; box-sizing:border-box; background:#f4f1de; border:2px solid #5b6b43; border-radius:16px; padding:8px; }
+  .ladder-group { font-size:.7rem; font-weight:800; color:#f4f1de; background:#5b6b43; border-radius:8px;
+    padding:4px 10px; margin:10px 4px 6px; }
+  .ladder-row { display:flex; align-items:center; gap:8px; padding:7px 6px; border-radius:10px; margin:0 2px; overflow:hidden; }
+  .ladder-row .ins { width:78px; min-width:78px; display:flex; flex-direction:column; align-items:center; justify-content:center; overflow:hidden; }
+  .ladder-row .rname { font-weight:800; font-size:.88rem; white-space:nowrap; }
+  .ladder-row .rneed { font-size:.66rem; color:#6b7456; white-space:nowrap; }
+  .ladder-row .rstat { font-size:.7rem; font-weight:800; white-space:nowrap; text-align:right; }
+  .ladder-row.past { opacity:.65; }
+  .ladder-row.cur { background:#ffe9a8; border:2px solid #d9a514; }
+  .ladder-row.cur .rstat { color:#8c1d21; }
+  .ladder-row.future { opacity:.85; }
+  .game-stage { position:relative; height:250px; background:linear-gradient(180deg,#9cc0e8 0%,#bcd6ee 60%,#9aaa78 60%,#7a8a5e 100%);
+    border:2px solid #5b6b43; border-radius:16px; overflow:hidden; margin-bottom:10px; touch-action:manipulation; width:100%; box-sizing:border-box; }
+  .game-msg { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    background:rgba(30,38,22,.55); z-index:20; text-align:center; padding:14px; color:#f4f1de; }
+  .game-msg h3 { color:#ffd23f; font-size:1.1rem; margin-bottom:6px; }
+  .game-msg p { font-size:.74rem; line-height:1.5; margin-bottom:12px; }
+  .game-msg button { background:#ffd23f; color:#3a2800; border:none; border-radius:12px; padding:11px 26px;
+    font-size:.95rem; font-weight:800; cursor:pointer; }
+  .game-msg button:disabled { opacity:.5; }
+  .g-score { position:absolute; top:8px; right:12px; font-size:.95rem; font-weight:800; color:#1e2616; z-index:10; }
+  .g-player { position:absolute; left:14px; bottom:14px; width:80px; height:92px; z-index:5; }
+  .g-player .inner { transform:scale(.42); transform-origin:bottom left; position:absolute; bottom:0; left:0; width:190px; height:220px; }
+  .g-ob { position:absolute; bottom:14px; font-size:2rem; z-index:4; }
+  .game-info { width:100%; box-sizing:border-box; background:#f4f1de; border:2px solid #5b6b43; border-radius:16px; padding:11px; font-size:.74rem;
+    line-height:1.7; color:#2e3322; }
+  .game-info b { color:#8c1d21; }
+  .reward-table { width:100%; margin-top:6px; border-collapse:collapse; font-size:.7rem; text-align:center; }
+  .reward-table td { border:1px solid #9aa87a; padding:4px 2px; }
+  .reward-table .hl { color:#8c1d21; font-weight:800; }
+  .cal-head { display:flex; justify-content:space-between; align-items:center; margin:6px 2px 10px; }
+  .cal-head h2 { font-size:1rem; color:#f4f1de; }
+  .cal-head button { background:#f4f1de; border:1px solid #5b6b43; color:#3e4a2e; border-radius:8px; padding:5px 12px; cursor:pointer; }
+  .cal-grid { width:100%; box-sizing:border-box; display:grid; grid-template-columns:repeat(7,1fr); gap:4px; }
+  .cal-dow { text-align:center; font-size:.64rem; color:#dfe6c4; font-weight:700; padding:4px 0; }
+  .cal-cell { aspect-ratio:1; background:#f4f1de; border:1px solid #b5b393; border-radius:8px;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:.6rem; color:#6b7456; }
+  .cal-cell .stamp { font-size:.9rem; }
+  .cal-cell.perfect { background:#ffe9a8; border-color:#d9a514; }
+  .cal-cell.partial { background:#e8e0c0; border-color:#d9821e; }
+  .cal-cell.today-cell { outline:2px solid #8c1d21; }
+  .cal-cell.empty { background:none; border:none; }
+  .cal-legend { display:flex; gap:12px; justify-content:center; margin-top:10px; font-size:.68rem; color:#dfe6c4; }
+  .cal-summary { width:100%; box-sizing:border-box; background:#f4f1de; border:2px solid #5b6b43; border-radius:16px; padding:12px; margin-top:12px; font-size:.78rem; line-height:1.7; color:#2e3322; }
+  .cal-summary b { color:#8c1d21; }
+  .overlay { position:fixed; inset:0; background:rgba(0,0,0,.8); display:none; align-items:center; justify-content:center; z-index:99; padding:16px; }
+  .overlay.show { display:flex; }
+  .promo { background:linear-gradient(160deg,#26301f,#11150d); border:3px solid #ffd23f; border-radius:20px;
+    padding:26px 22px; text-align:center; max-width:330px; width:92%; animation:pop .45s ease; color:#f5f0e1; }
+  @keyframes pop { 0%{transform:scale(.6);opacity:0;} 100%{transform:scale(1);opacity:1;} }
+  .promo .big { font-size:3.2rem; min-height:54px; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .promo h2 { color:#ffd23f; font-size:1.2rem; margin:8px 0 6px; }
+  .promo p { font-size:.84rem; color:#d8d2bd; margin-bottom:14px; line-height:1.55; }
+  .promo button, .opt-btn { background:#ffd23f; color:#3a2800; border:none; border-radius:12px; padding:11px 22px;
+    font-size:.92rem; font-weight:800; cursor:pointer; }
+  .opt-btn { display:block; width:100%; margin-bottom:8px; background:#26301f; color:#f5f0e1; border:2px solid #4a5d3a; }
+  .opt-btn.danger { border-color:#b3252a; color:#ff9a9a; }
+  .admin-row { display:flex; gap:8px; margin-bottom:8px; }
+  .admin-row .opt-btn { margin-bottom:0; flex:1; }
+  .name-input { width:100%; background:#11150d; border:2px solid #4a5d3a; border-radius:12px; color:#ffd23f;
+    font-size:1.05rem; font-weight:800; text-align:center; padding:12px; margin-bottom:12px; outline:none; }
+  .name-input:focus { border-color:#ffd23f; }
+  #endingOverlay { position:fixed; inset:0; background:#0c100a; z-index:300; display:none; overflow:hidden; }
+  #endingOverlay.show { display:block; }
+  #endingOverlay .skip { position:absolute; right:14px; bottom:14px; z-index:5; background:rgba(244,241,222,.15);
+    color:#f4f1de; border:1px solid #f4f1de; border-radius:10px; padding:8px 16px; font-size:.8rem; font-weight:700; cursor:pointer; }
+  .credits { position:absolute; left:0; right:0; top:100%; text-align:center; color:#f4f1de;
+    animation:rollup 32s linear forwards; padding:0 20px; }
+  @keyframes rollup { from{transform:translateY(0);} to{transform:translateY(calc(-100% - 100vh));} }
+  .credits h1 { color:#ffd23f; font-size:1.7rem; margin:20px 0 8px; }
+  .credits h2 { color:#ffd23f; font-size:1.15rem; margin:34px 0 10px; }
+  .credits p { font-size:.95rem; margin:16px 0; line-height:1.7; }
+  .credits .small { font-size:.74rem; color:#a8b89a; }
+  .credits .hr { width:120px; height:2px; background:#5b6b43; margin:26px auto; }
+  .credits .fw { font-size:2.2rem; }
+  .ending-final { position:absolute; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center;
+    background:rgba(12,16,10,.94); z-index:6; text-align:center; padding:24px; color:#f4f1de; }
+  .ending-final.show { display:flex; animation:pop .5s ease; }
+  .ending-final h2 { color:#ffd23f; font-size:1.25rem; margin-bottom:10px; }
+  .ending-final p { font-size:.85rem; line-height:1.7; margin-bottom:18px; color:#d8d2bd; }
+  .ef-btn { background:#ffd23f; color:#3a2800; border:none; border-radius:12px; padding:13px 22px;
+    font-size:.95rem; font-weight:800; cursor:pointer; margin-bottom:10px; width:100%; max-width:300px; }
+  .ef-btn.ghost { background:none; border:2px solid #5b6b43; color:#c9cfb3; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <span class="demo-badge">🎮 데모 모드</span>
+    <button class="gear" onclick="openAdminGate()">⚙️</button>
+    <h1>🪖 작전명: 건강 사수</h1>
+    <p>대한민국 해병대 — 한 번 해병은 영원한 해병!</p>
+  </div>
+  <div class="rank-card">
+    <div class="rank-emblem" id="emblem"></div>
+    <div class="rank-name"><span id="rankName">훈련병</span> <button class="pencil" onclick="openNamePopup()">✏️</button></div>
+    <div class="rank-next" id="rankNext"></div>
+    <div class="bar-bg"><div class="bar-fill" id="barFill"></div></div>
+    <div class="stats">
+      <div class="stat"><div class="num" id="totalPct">0%</div><div class="lbl">누적 점수</div></div>
+      <div class="stat"><div class="num" id="coins">0</div><div class="lbl">🪙 골드</div></div>
+      <div class="stat"><div class="num" id="streak">0일</div><div class="lbl">연속 성공</div></div>
+      <div class="stat"><div class="num" id="perfectDays">0일</div><div class="lbl">총 성공일</div></div>
+    </div>
+    <button class="discharge-btn" id="dischargeBtn" onclick="showEnding(false)">🏆 명예 전역식 거행</button>
+  </div>
+  <div class="page on" id="page-mission">
+    <div class="mission-title"><h2>📋 오늘의 임무</h2><span id="todayDate"></span></div>
+    <div id="missionList"></div>
+    <div class="pending-info" id="pendingInfo"></div>
+    <button class="confirm-btn" id="confirmBtn" onclick="reportToday()">📨 오늘 작전 보고하기</button>
+    <div class="confirm-sub">※ 하루 한 번! 보고하면 점수·골드가 저장되고 오늘 임무가 잠깁니다.</div>
+    <button class="nextday-btn" onclick="nextDay()">➡️ (데모) 다음 날로 이동</button>
+    <div class="footer">아프거나 붓기가 심해지면 즉시 본부(보호자·병원)에 보고하라! 🫡<br>본 자료는 교육용이며, 치료는 반드시 주치의 지시를 따르세요.</div>
+  </div>
+  <div class="page" id="page-avatar">
+    <div class="avatar-stage">
+      <div class="avatar-wrap" id="avatarWrap"></div>
+      <div class="av-name" id="avRankName"></div>
+      <div class="av-sub">진급하면 장비가 열린다! 🪙 골드로 상점 아이템 구매!</div>
+      <div class="coin-bar">🪙 보유 골드: <span id="coinShop">0</span></div>
+    </div>
+    <div id="itemSections"></div>
+  </div>
+  <div class="page" id="page-game">
+    <div class="mission-title"><h2>🏃 유격 훈련장</h2><span id="playsLeft"></span></div>
+    <div class="game-stage" id="gameStage">
+      <div class="g-score" id="gScore"></div>
+      <div class="g-player" id="gPlayer"><div class="inner" id="gPlayerInner"></div></div>
+      <div class="game-msg" id="gameMsg">
+        <h3>🏃 유격 훈련</h3>
+        <p>내 캐릭터로 장애물 코스를 돌파하라!<br>화면을 탭하면 점프! 적군(짠 음식 🧂🍜, 세균 🦠)을 피하면 점수 획득!</p>
+        <button id="gameStartBtn" onclick="startGame()">훈련 시작!</button>
+      </div>
+    </div>
+    <div class="game-info">
+      🎯 장애물 1개 통과 = <b>10점</b> · 훈련 성적에 따라 골드 지급!
+      <table class="reward-table">
+        <tr><td>100점 미만</td><td>100점 이상</td><td>200점 이상</td><td>300점 이상</td></tr>
+        <tr><td>🪙2</td><td class="hl">🪙10</td><td class="hl">🪙15</td><td class="hl">🪙20</td></tr>
+      </table>
+      ⏰ 훈련은 하루 <b>3회</b>까지! 진짜 해병은 눈 건강도 지킨다! 🫡
+    </div>
+  </div>
+  <div class="page" id="page-rank">
+    <div class="mission-title"><h2>🎖️ 진급의 길</h2><span id="rankPagePos"></span></div>
+    <div class="rank-ladder" id="rankLadder"></div>
+  </div>
+  <div class="page" id="page-record">
+    <div class="cal-head">
+      <button onclick="moveMonth(-1)">◀</button><h2 id="calTitle"></h2><button onclick="moveMonth(1)">▶</button>
+    </div>
+    <div class="cal-grid" id="calGrid"></div>
+    <div class="cal-legend"><span>🎖️ 작전 성공</span><span>🔸 일부 완료</span></div>
+    <div class="cal-summary" id="calSummary"></div>
+  </div>
+  <div class="tabbar"><div class="tabbar-inner">
+    <button class="tab-btn on" id="tab-mission" onclick="goTab('mission')">📋 임무</button>
+    <button class="tab-btn" id="tab-avatar" onclick="goTab('avatar')">🧍 캐릭터</button>
+    <button class="tab-btn" id="tab-game" onclick="goTab('game')">🎮 훈련소</button>
+    <button class="tab-btn" id="tab-rank" onclick="goTab('rank')">🎖️ 계급</button>
+    <button class="tab-btn" id="tab-record" onclick="goTab('record')">📅 기록</button>
+  </div></div>
+</div>
+<div class="overlay" id="overlay"><div class="promo">
+  <div class="big" id="promoEmblem">🎉</div><h2 id="promoTitle"></h2><p id="promoMsg"></p>
+  <button onclick="closeOverlay('overlay')">충성! 🫡</button>
+</div></div>
+<div class="overlay" id="nameOverlay"><div class="promo">
+  <div class="big">🫡</div><h2 id="nameTitle">해병대 입대 신고!</h2>
+  <p>해병대에 온 것을 환영한다!<br>작전에서 사용할 <b style="color:#ffd23f">캐릭터 이름</b>을 정하라!</p>
+  <input class="name-input" id="nameInput" maxlength="8" placeholder="예: 불사조, 강철이">
+  <button onclick="saveName()">입대 신고 완료! 🫡</button>
+</div></div>
+<div class="overlay" id="urineOverlay"><div class="promo">
+  <div class="big">🔬</div><h2>정찰 보고: 소변검사 결과</h2><p>검사 스틱의 단백뇨 결과를 선택하세요</p>
+  <button class="opt-btn" onclick="setUrine('음성')">✅ 음성 (이상 없음)</button>
+  <button class="opt-btn" onclick="setUrine('±')">🔸 ± (희미함)</button>
+  <button class="opt-btn" onclick="setUrine('1+')">⚠️ 1+</button>
+  <button class="opt-btn" onclick="setUrine('2+ 이상')">🚨 2+ 이상</button>
+  <button class="opt-btn" onclick="setUrine('검사 안 함')">검사 도구가 없어요</button>
+</div></div>
+<div class="overlay" id="rescueOverlay"><div class="promo">
+  <div class="big">📨</div><h2>어제 작전 보고를 깜빡했다!</h2><p id="rescueMsg"></p>
+  <button class="opt-btn" style="border-color:#ffd23f;color:#ffd23f" onclick="rescueSave()">📨 어제 기록 저장하기</button>
+  <button class="opt-btn" onclick="rescueSkip()">저장하지 않기</button>
+</div></div>
+<div class="overlay" id="adminOverlay"><div class="promo">
+  <div class="big">⚙️</div><h2>지휘관(관리자) 모드</h2><p style="font-size:.74rem">교육 진행자 전용</p>
+  <div class="admin-row">
+    <button class="opt-btn" onclick="adminAddPts(100)">+100점</button>
+    <button class="opt-btn" onclick="adminAddPts(-100)">-100점</button>
+    <button class="opt-btn" onclick="adminAddCoins(50)">+🪙50</button>
+  </div>
+  <button class="opt-btn" id="demoToggleBtn" onclick="toggleDemo()">🎮 데모 모드 켜기</button>
+  <button class="opt-btn" onclick="closeOverlay('adminOverlay');showEnding(true)">🎬 엔딩 크레딧 미리보기</button>
+  <button class="opt-btn danger" onclick="resetAll()">🗑️ 전체 초기화 (동상 포함)</button>
+  <button onclick="closeOverlay('adminOverlay')" style="margin-top:4px">닫기</button>
+</div></div>
+<div id="endingOverlay">
+  <button class="skip" onclick="showEndingFinal()">건너뛰기 ⏭</button>
+  <div class="credits" id="creditsInner"></div>
+  <div class="ending-final" id="endingFinal">
+    <div style="font-size:3rem;margin-bottom:8px">🏆</div>
+    <h2>모든 작전 완료!</h2>
+    <p id="efMsg"></p>
+    <button class="ef-btn" id="efNewBtn" onclick="endingNewGame()">🏆 명예 전역 & 새로 시작</button>
+    <button class="ef-btn ghost" onclick="closeEnding()">계속 둘러보기 (기록 유지)</button>
+  </div>
+</div>
+<script>
+const MISSIONS = [
+  { id:"med",   icon:"💊", name:"약 빠뜨리지 않고 먹기",   desc:"가장 중요한 핵심 보급 임무!", pt:20, key:true,
+    tip:"약을 갑자기 끊거나 빼먹으면 병이 다시 나타날 수 있어요(재발). 정해진 시간에, 정해진 양만큼! 약 시간을 알람으로 맞춰두면 좋아요. 절대 마음대로 줄이거나 끊지 않기!" },
+  { id:"urine", icon:"🔬", name:"아침 소변 검사하기",      desc:"매일 아침 정찰 임무! 결과를 보고하자", pt:15, key:true,
+    tip:"아침에 일어나서 첫 소변으로 검사하는 게 가장 정확해요. 검사 스틱을 소변에 적신 후 색깔 변화를 확인! 단백뇨(1+ 이상)가 나오면 바로 어른에게 알리기. 재발을 가장 빨리 발견하는 방법이에요!" },
+  { id:"salt",  icon:"🧂", name:"짜지 않게 먹기 (저염식)", desc:"라면·과자·짠 음식은 적군이다!", pt:15, key:true,
+    tip:"소금을 많이 먹으면 몸이 더 붓고 콩팥이 힘들어해요. ① 라면·햄·소시지·치킨·피자·과자 줄이기 ② 국물은 건더기만 먹고 남기기 ③ 김치는 조금만 ④ 부었을 때는 더 싱겁게! 평소엔 너무 심하게 제한할 필요는 없으니 주치의 지시를 따라요." },
+  { id:"wash",  icon:"🧼", name:"비누로 30초 손 씻기",     desc:"세균 침투 방어 작전!", pt:10,
+    tip:"감기 같은 감염에 걸리면 재발 위험이 높아져요! 밖에서 돌아왔을 때, 밥 먹기 전, 화장실 다녀온 후에는 꼭! 비누 거품을 내서 30초(생일 축하 노래 2번 부르는 시간) 동안 손가락 사이, 손톱 밑까지 씻어요." },
+  { id:"weight",icon:"⚖️", name:"몸무게 재고 붓기 확인",   desc:"눈·다리가 부었는지 자가 점검!", pt:10,
+    tip:"매일 아침 화장실 다녀온 후, 같은 시간에 재면 정확해요. 몸무게가 갑자기 늘거나, 아침에 눈두덩이가 붓거나, 다리를 눌렀을 때 자국이 남으면 몸에 물이 차고 있다는 신호! 바로 어른에게 알려요." },
+  { id:"move",  icon:"🏃", name:"가벼운 운동 30분",        desc:"해병대 기초 체력 단련!", pt:10,
+    tip:"걷기, 자전거, 줄넘기, 가벼운 공놀이 모두 좋아요! 운동은 체력을 키우고 스테로이드 약 때문에 살이 찌는 것도 막아줘요. 단, 많이 부었거나 몸이 힘든 날에는 무리하지 말고 쉬기!" }
+];
+const BONUS = 30;
+const RANKS = [
+  { name:"훈련병", need:0 },{ name:"이병", need:150 },{ name:"일병", need:400 },{ name:"상병", need:650 },
+  { name:"병장", need:950 },{ name:"하사", need:1300 },{ name:"중사", need:1650 },{ name:"상사", need:2050 },
+  { name:"원사", need:2550 },{ name:"소위", need:3050 },{ name:"중위", need:3600 },{ name:"대위", need:4200 },
+  { name:"소령", need:4850 },{ name:"중령", need:5500 },{ name:"대령", need:6200 },{ name:"준장", need:7000 },
+  { name:"소장", need:7800 },{ name:"중장", need:8650 },{ name:"대장", need:9550 }
+];
+function bar() { return '<div style="width:36px;height:6px;background:#e8b00f;border-radius:2px;margin:2px auto;box-shadow:0 1px 1px rgba(0,0,0,.25)"></div>'; }
+function chev() { return '<div style="width:46px;height:11px;position:relative;margin:1px auto">'
+  +'<span style="position:absolute;left:3px;top:2px;width:22px;height:6px;background:#e8b00f;border-radius:2px;transform:rotate(20deg);box-shadow:0 1px 1px rgba(0,0,0,.25)"></span>'
+  +'<span style="position:absolute;right:3px;top:2px;width:22px;height:6px;background:#e8b00f;border-radius:2px;transform:rotate(-20deg);box-shadow:0 1px 1px rgba(0,0,0,.25)"></span></div>'; }
+function insigniaHTML(i) {
+  if (i === 0) return '<span style="font-size:2rem">🐣</span>';
+  if (i <= 4)  return Array(i).fill(bar()).join("");
+  if (i <= 7)  return Array(i-4).fill(chev()).join("");
+  if (i === 8) return '<span style="font-size:1rem;color:#e8b00f">★</span>'+Array(3).fill(chev()).join("");
+  if (i <= 11) return '<span style="color:#e8b00f;font-size:1.3rem;letter-spacing:1px;text-shadow:0 1px 1px rgba(0,0,0,.25)">'+ "◆".repeat(i-8) +'</span>';
+  if (i <= 14) return '<span style="color:#e8b00f;font-size:1.3rem;letter-spacing:1px;text-shadow:0 1px 1px rgba(0,0,0,.25)">'+ "✿".repeat(i-11) +'</span>';
+  return '<span style="color:#e8b00f;font-size:1.15rem;letter-spacing:1px;text-shadow:0 1px 1px rgba(0,0,0,.25)">'+ "★".repeat(i-14) +'</span>';
+}
+const CATS = [
+  { id:"hat",  name:"🪖 모자" }, { id:"eyes", name:"👀 눈 / 안경" }, { id:"torso", name:"🥋 전투복" },
+  { id:"cape", name:"🦸 망토" }, { id:"badge", name:"🎖️ 훈장 / 명찰 (같이 달 수 있어요)" }, { id:"pet", name:"🐾 전우 (펫)" }
+];
+const ITEMS = [
+  { id:"cap",      cat:"hat",  name:"팔각모",     icon:"🪖", type:"rank", rank:1 },
+  { id:"cap2",     cat:"hat",  name:"훈련모",     icon:"🧢", type:"shop", price:25 },
+  { id:"tophat",   cat:"hat",  name:"신사 모자",  icon:"🎩", type:"shop", price:50 },
+  { id:"gradhat",  cat:"hat",  name:"명예 학사모",icon:"🎓", type:"shop", price:70 },
+  { id:"crown",    cat:"hat",  name:"전설의 왕관",icon:"👑", type:"rank", rank:18 },
+  { id:"glasses",  cat:"eyes", name:"전술 선글라스", icon:"🕶️", type:"rank", rank:4 },
+  { id:"wink",     cat:"eyes", name:"윙크",       icon:"😉", type:"shop", price:30 },
+  { id:"stareyes", cat:"eyes", name:"반짝이 눈",  icon:"🤩", type:"shop", price:50 },
+  { id:"hearteyes",cat:"eyes", name:"하트 눈",    icon:"😍", type:"shop", price:50 },
+  { id:"camo",     cat:"torso", name:"위장 전투복", icon:"🥋", type:"rank", rank:3 },
+  { id:"redshirt", cat:"torso", name:"해병 레드",  icon:"🟥", type:"shop", price:30 },
+  { id:"blueshirt",cat:"torso", name:"네이비 블루",icon:"🟦", type:"shop", price:30 },
+  { id:"blackshirt",cat:"torso",name:"특수부대 블랙",icon:"⬛", type:"shop", price:40 },
+  { id:"goldshirt",cat:"torso", name:"황금 갑옷",  icon:"🟨", type:"shop", price:120 },
+  { id:"redcape",  cat:"cape", name:"영웅의 망토", icon:"🦸", type:"rank", rank:14 },
+  { id:"bluecape", cat:"cape", name:"바다의 망토", icon:"🌊", type:"shop", price:80 },
+  { id:"goldcape", cat:"cape", name:"전설의 망토", icon:"✨", type:"shop", price:150 },
+  { id:"tag",      cat:"badge", name:"빨간 명찰",  icon:"🟥", type:"rank", rank:5 },
+  { id:"medal",    cat:"badge", name:"훈장",       icon:"🎖️", type:"rank", rank:7 },
+  { id:"flag",     cat:"badge", name:"해병대 깃발", icon:"🚩", type:"rank", rank:9 },
+  { id:"goldmedal",cat:"badge", name:"황금 훈장",  icon:"🏅", type:"rank", rank:12 },
+  { id:"dog",      cat:"pet",  name:"군견 충성이", icon:"🐕", type:"shop", price:60 },
+  { id:"dolphin",  cat:"pet",  name:"상륙 돌고래", icon:"🐬", type:"shop", price:80 },
+  { id:"eagle",    cat:"pet",  name:"정찰 독수리", icon:"🦅", type:"shop", price:100 }
+];
+const TORSO_STYLE = {
+  none:"background:#4a5d3a", camo:"background:repeating-linear-gradient(45deg,#4a5d3a 0 8px,#3a4a2c 8px 16px,#5d6d4a 16px 24px)",
+  redshirt:"background:#b3252a", blueshirt:"background:#2b5ca8", blackshirt:"background:#23272b",
+  goldshirt:"background:linear-gradient(135deg,#d4af37,#f5d76e,#d4af37)"
+};
+const CAPE_STYLE = { redcape:"background:#b3252a", bluecape:"background:#2b5ca8", goldcape:"background:linear-gradient(180deg,#d4af37,#f5d76e)" };
+const PET_ICON = { dog:"🐕", dolphin:"🐬", eagle:"🦅" };
+const HAT_ICON = { cap:"🪖", cap2:"🧢", tophat:"🎩", gradhat:"🎓", crown:"👑" };
+const KEY = "marineHealthGameV4";
+const LKEY = "marineHealthHallOfFame";
+let S = load(), calYM = null, endingIsPreview = false;
+function load() {
+  const base = { name:"", total:0, coins:0, streak:0, perfectDays:0, lastDate:"", today:{}, urineResult:"",
+    confirmed:false, history:{}, owned:{}, equipped:{}, demo:false, dayOffset:0, gamePlays:{}, rescue:null, endingSeen:false };
+  const d = JSON.parse(localStorage.getItem(KEY) || "null");
+  return d ? Object.assign(base, d) : base;
+}
+function save() { localStorage.setItem(KEY, JSON.stringify(S)); }
+function loadLegacy() { return JSON.parse(localStorage.getItem(LKEY) || "[]"); }
+function curDate() { const n = new Date(); n.setDate(n.getDate() + (S.demo ? S.dayOffset : 0)); return n; }
+function dstr(d) { return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function todayStr() { return dstr(curDate()); }
+function prevDateStr(ds) { const p = ds.split("-"); const d = new Date(+p[0], +p[1]-1, +p[2]); d.setDate(d.getDate()-1); return dstr(d); }
+function rankIdx() { let i=0; for (let k=0;k<RANKS.length;k++) if (S.total>=RANKS[k].need) i=k; return i; }
+function callsign() { return S.name ? S.name : "해병"; }
+function fullTitle() { return (S.name ? S.name + " " : "해병 ") + RANKS[rankIdx()].name; }
+function openNamePopup(first) {
+  document.getElementById("nameTitle").textContent = first ? "해병대 입대 신고!" : "이름 변경";
+  document.getElementById("nameInput").value = S.name || "";
+  document.getElementById("nameOverlay").classList.add("show");
+}
+function saveName() {
+  const v = document.getElementById("nameInput").value.trim();
+  if (!v) { alert("이름을 입력하라, 해병!"); return; }
+  const isFirst = !S.name;
+  S.name = v; save();
+  closeOverlay("nameOverlay"); renderAll();
+  if (isFirst) showPopup("🪖","입대를 환영한다!",v+" 훈련병! 지금부터 매일 건강 임무를 완수하여 대장까지 진급하라! 충성! 🫡");
+}
+function checkNewDay() {
+  const t = todayStr();
+  if (!S.lastDate) { S.lastDate = t; save(); return; }
+  if (S.lastDate !== t) {
+    const cnt = MISSIONS.filter(m=>S.today[m.id]).length;
+    if (!S.confirmed && cnt > 0 && !S.rescue) S.rescue = { date:S.lastDate, checks:Object.assign({},S.today), urine:S.urineResult };
+    S.today = {}; S.urineResult = ""; S.confirmed = false; S.lastDate = t;
+    save();
+  }
+}
+function finalize(dateS, checks, urine) {
+  const cnt = MISSIONS.filter(m=>checks[m.id]).length;
+  const all = cnt === MISSIONS.length;
+  let pts = 0; MISSIONS.forEach(m=>{ if (checks[m.id]) pts += m.pt; });
+  if (all) pts += BONUS;
+  const coins = Math.round(pts/5);
+  S.total += pts; S.coins += coins;
+  if (all) {
+    const h = S.history[prevDateStr(dateS)];
+    S.streak = (h && h.perfect) ? S.streak+1 : 1;
+    S.perfectDays += 1;
+  } else S.streak = 0;
+  S.history[dateS] = { done:cnt, perfect:all, pts:pts, coins:coins, urine:urine||"" };
+  save();
+  return { pts:pts, coins:coins, all:all, cnt:cnt };
+}
+function renderMissions() {
+  checkNewDay();
+  const list = document.getElementById("missionList");
+  list.innerHTML = "";
+  MISSIONS.forEach(m => {
+    const done = !!S.today[m.id];
+    const el = document.createElement("div");
+    el.className = "mission" + (done?" done":"") + (S.confirmed?" locked":"") + (m.key?" key":"");
+    let extra = "";
+    if (m.id==="urine" && S.urineResult) extra = '<div class="urine-result">📝 보고 결과: '+S.urineResult+'</div>';
+    el.innerHTML = '<div class="box">'+(done?"✅":"")+'</div>'
+      +'<div class="txt"><div class="name">'+m.icon+' '+m.name+' '+(m.key?'<span class="keytag">핵심</span>':'')+'</div>'
+      +'<div class="desc">'+m.desc+'</div>'+extra+'</div>'
+      +'<div class="pts">+'+m.pt+'%</div>'
+      +'<button class="info-btn" onclick="event.stopPropagation();missionTip(\''+m.id+'\')">?</button>';
+    el.onclick = () => toggle(m.id);
+    list.appendChild(el);
+  });
+  const cnt = MISSIONS.filter(m=>S.today[m.id]).length;
+  const all = cnt === MISSIONS.length;
+  let pend = 0; MISSIONS.forEach(m=>{ if (S.today[m.id]) pend += m.pt; });
+  if (all) pend += BONUS;
+  const info = document.getElementById("pendingInfo"), btn = document.getElementById("confirmBtn");
+  if (S.confirmed) {
+    const h = S.history[todayStr()];
+    info.innerHTML = '✅ 오늘 작전 보고 완료! <b>+'+(h?h.pts:0)+'%</b> · <b>🪙'+(h?h.coins:0)+'</b> 획득';
+    btn.disabled = true; btn.textContent = "✅ 오늘 보고 완료";
+  } else {
+    info.innerHTML = '완료한 임무 <b>'+cnt+'/'+MISSIONS.length+'</b>개 · 예상 <b>+'+pend+'%</b> · <b>🪙'+Math.round(pend/5)+'</b>'+(all?" (보너스 +30% 포함!)":"");
+    btn.disabled = false; btn.textContent = "📨 오늘 작전 보고하기";
+  }
+  const n = curDate();
+  document.getElementById("todayDate").textContent = (n.getMonth()+1)+"월 "+n.getDate()+"일" + (S.demo?" (가상 D+"+S.dayOffset+")":"");
+}
+function missionTip(id) { const m = MISSIONS.find(x=>x.id===id); showPopup(m.icon, m.name, m.tip); }
+function toggle(id) {
+  checkNewDay();
+  if (S.confirmed) return;
+  if (S.today[id]) {
+    delete S.today[id];
+    if (id==="urine") S.urineResult = "";
+  } else {
+    if (id==="urine") { document.getElementById("urineOverlay").classList.add("show"); return; }
+    S.today[id] = true;
+  }
+  save(); renderAll();
+}
+function setUrine(res) {
+  closeOverlay("urineOverlay");
+  if (res !== "검사 안 함") {
+    S.today["urine"] = true; S.urineResult = res; save();
+    if (res === "2+ 이상" || res === "1+")
+      showPopup("🚨","긴급 상황 보고!",callsign()+" 대원! 단백뇨가 나왔다! 즉시 본부(어른)에 알리고, 계속 나오면 병원에 연락하라! 빨리 발견한 것도 훌륭한 정찰 임무 완수다! 🫡");
+  } else {
+    showPopup("🔬","정찰 도구 없음","검사 도구(소변 스틱)가 없으면 어른과 상의해보자! 병원에서 받을 수 있어.");
+  }
+  renderAll();
+}
+function reportToday() {
+  checkNewDay();
+  if (S.confirmed) return;
+  if (!confirm("📨 오늘 작전 보고\n\n오늘 임무 점검이 모두 끝났나요?\n보고하면 점수가 저장되고 오늘 임무가 잠깁니다.")) return;
+  const prevRank = rankIdx();
+  const r = finalize(todayStr(), S.today, S.urineResult);
+  S.confirmed = true; save(); renderAll();
+  afterFinalizePopup(prevRank, r, "오늘");
+}
+function afterFinalizePopup(prevRank, r, label) {
+  const newRank = rankIdx();
+  if (newRank > prevRank) {
+    if (newRank === RANKS.length-1) {
+      showPopup("🏆","최고 계급 달성!","축하한다, "+callsign()+" 대장! 해병대 최고 계급에 올랐다! 메인 화면의 [🏆 명예 전역식 거행] 버튼을 눌러 전역식을 치르자!");
+      return;
+    }
+    const unlocked = ITEMS.filter(it=>it.type==="rank" && it.rank<=newRank && it.rank>prevRank);
+    const extra = unlocked.length ? " 🎁 새 장비가 열렸다: "+unlocked.map(i=>i.icon+" "+i.name).join(", ")+"!" : "";
+    showPopup(insigniaHTML(newRank),"🎊 진급을 명 받았습니다!","축하한다! "+callsign()+" "+RANKS[newRank].name+"(으)로 진급했다!"+extra+" 캐릭터 탭을 확인하라!");
+  } else if (r.all) {
+    showPopup("🎖️",label+" 작전 대성공!",callsign()+" 대원, 모든 임무 완수! +"+r.pts+"% · 🪙"+r.coins+" 획득! 진정한 해병의 자세다!");
+  } else {
+    showPopup("🫡",label+" 작전 보고 완료","임무 "+r.cnt+"개 완수, +"+r.pts+"% · 🪙"+r.coins+" 획득! 다음엔 전부 완수해서 보너스까지 노려보자!");
+  }
+}
+function checkRescue() {
+  if (!S.rescue) return;
+  const cnt = MISSIONS.filter(m=>S.rescue.checks[m.id]).length;
+  let pts = 0; MISSIONS.forEach(m=>{ if (S.rescue.checks[m.id]) pts += m.pt; });
+  if (cnt===MISSIONS.length) pts += BONUS;
+  const p = S.rescue.date.split("-");
+  document.getElementById("rescueMsg").innerHTML =
+    (+p[1])+"월 "+(+p[2])+'일에 임무 <b style="color:#ffd23f">'+cnt+"개</b>를 완수했지만 보고하지 못했다!<br>지금 저장하면 점수를 받을 수 있다. (+"+pts+"% · 🪙"+Math.round(pts/5)+")";
+  document.getElementById("rescueOverlay").classList.add("show");
+}
+function rescueSave() {
+  closeOverlay("rescueOverlay");
+  if (!S.rescue) return;
+  const prevRank = rankIdx();
+  const r = finalize(S.rescue.date, S.rescue.checks, S.rescue.urine);
+  S.rescue = null; save(); renderAll();
+  afterFinalizePopup(prevRank, r, "어제");
+}
+function rescueSkip() { closeOverlay("rescueOverlay"); S.rescue = null; save(); }
+function nextDay() {
+  if (!S.demo) return;
+  S.dayOffset += 1; save(); checkNewDay(); renderAll(); checkRescue();
+}
+function renderRank() {
+  const ri = rankIdx(), rank = RANKS[ri], next = RANKS[ri+1];
+  document.getElementById("emblem").innerHTML = insigniaHTML(ri);
+  document.getElementById("rankName").textContent = fullTitle();
+  if (next) {
+    const pct = Math.min(100, Math.round((S.total-rank.need)/(next.need-rank.need)*100));
+    document.getElementById("rankNext").textContent = "다음 계급 ["+next.name+"]까지 "+(next.need-S.total)+"% 남음";
+    document.getElementById("barFill").style.width = pct+"%";
+    document.getElementById("barFill").textContent = pct+"%";
+  } else {
+    document.getElementById("rankNext").textContent = "최고 계급 달성! 전설의 해병!";
+    document.getElementById("barFill").style.width = "100%";
+    document.getElementById("barFill").textContent = "MAX";
+  }
+  document.getElementById("dischargeBtn").style.display = (ri === RANKS.length-1) ? "block" : "none";
+  document.getElementById("totalPct").textContent = S.total+"%";
+  document.getElementById("coins").textContent = S.coins;
+  document.getElementById("streak").textContent = S.streak+"일";
+  document.getElementById("perfectDays").textContent = S.perfectDays+"일";
+  document.getElementById("coinShop").textContent = S.coins;
+}
+const RANK_GROUPS = [
+  { name:"⭐ 장군 — 해병대의 전설", from:15, to:18 },
+  { name:"✿ 영관 장교", from:12, to:14 },
+  { name:"◆ 위관 장교", from:9, to:11 },
+  { name:"∨ 부사관", from:5, to:8 },
+  { name:"▬ 병", from:1, to:4 },
+  { name:"🐣 훈련병", from:0, to:0 }
+];
+function renderRankPage() {
+  const ri = rankIdx();
+  document.getElementById("rankPagePos").textContent = "현재: "+RANKS[ri].name+" ("+(ri+1)+"/"+RANKS.length+")";
+  const box = document.getElementById("rankLadder");
+  box.innerHTML = "";
+  RANK_GROUPS.forEach(g => {
+    const gh = document.createElement("div"); gh.className = "ladder-group"; gh.textContent = g.name;
+    box.appendChild(gh);
+    for (let i=g.to; i>=g.from; i--) {
+      const row = document.createElement("div");
+      let cls = "ladder-row", stat = "";
+      if (i < ri) { cls+=" past"; stat = "✅ 달성"; }
+      else if (i === ri) { cls+=" cur"; stat = "◀ 현재 내 계급!"; }
+      else { cls+=" future"; stat = (RANKS[i].need - S.total) + "% 남음"; }
+      row.className = cls;
+      row.innerHTML = '<div class="ins">'+insigniaHTML(i)+'</div>'
+        +'<div style="flex:1;min-width:0">'+'<div class="rname">'+RANKS[i].name+'</div><div class="rneed">'+RANKS[i].need+'% 달성 시</div></div>'
+        +'<div class="rstat">'+stat+'</div>';
+      box.appendChild(row);
+    }
+  });
+}
+function itemAvailable(it) { return it.type==="rank" ? it.rank <= rankIdx() : !!S.owned[it.id]; }
+function isEq(id) { const it = ITEMS.find(i=>i.id===id); return S.equipped[id] && it && itemAvailable(it); }
+function avatarMarkup() {
+  let h = "";
+  const capeId = ["redcape","bluecape","goldcape"].find(isEq);
+  if (capeId) h += '<div class="av acc-cape" style="'+CAPE_STYLE[capeId]+'"></div>';
+  if (isEq("flag")) h += '<div class="av acc-flag">🚩</div>';
+  const petId = ["dog","dolphin","eagle"].find(isEq);
+  if (petId) h += '<div class="av acc-pet">'+PET_ICON[petId]+'</div>';
+  h += '<div class="av av-arm" style="left:36px"></div><div class="av av-arm" style="left:134px"></div>';
+  h += '<div class="av av-leg" style="left:66px"></div><div class="av av-leg" style="left:98px"></div>';
+  const torsoId = ["camo","redshirt","blueshirt","blackshirt","goldshirt"].find(isEq) || "none";
+  h += '<div class="av av-torso" style="'+TORSO_STYLE[torsoId]+'"></div>';
+  let eyes;
+  if (isEq("wink")) eyes = '<div class="av-eye" style="left:14px"></div><div class="av-wink" style="right:10px"></div>';
+  else if (isEq("stareyes")) eyes = '<div class="av-eye-star" style="left:8px">⭐</div><div class="av-eye-star" style="right:8px">⭐</div>';
+  else if (isEq("hearteyes")) eyes = '<div class="av-eye-heart" style="left:8px">❤️</div><div class="av-eye-heart" style="right:8px">❤️</div>';
+  else eyes = '<div class="av-eye" style="left:14px"></div><div class="av-eye" style="right:14px"></div>';
+  h += '<div class="av av-head">'+eyes+'<div class="av-smile"></div></div>';
+  if (isEq("tag")) h += '<div class="av acc-tag"></div>';
+  if (isEq("medal")) h += '<div class="av acc-medal">🎖️</div>';
+  if (isEq("goldmedal")) h += '<div class="av acc-goldmedal">🏅</div>';
+  if (isEq("glasses")) h += '<div class="av acc-glasses">🕶️</div>';
+  const hatId = ["crown","cap","cap2","tophat","gradhat"].find(isEq);
+  if (hatId) h += '<div class="av acc-hat hat-'+hatId+'">'+HAT_ICON[hatId]+'</div>';
+  return h;
+}
+function renderAvatar() {
+  document.getElementById("avatarWrap").innerHTML = avatarMarkup();
+  document.getElementById("avRankName").textContent = fullTitle();
+  const sec = document.getElementById("itemSections");
+  sec.innerHTML = "";
+  CATS.forEach(c => {
+    const title = document.createElement("div"); title.className = "cat-title"; title.textContent = c.name;
+    sec.appendChild(title);
+    const grid = document.createElement("div"); grid.className = "item-grid";
+    ITEMS.filter(i=>i.cat===c.id).forEach(it => {
+      const avail = itemAvailable(it);
+      const el = document.createElement("div");
+      let cls = "item-card", rq = "";
+      if (avail) { cls += S.equipped[it.id] ? " equipped" : ""; rq = S.equipped[it.id] ? "장착 중" : "보유"; }
+      else if (it.type==="rank") { cls += " locked"; rq = "🔒 "+RANKS[it.rank].name+" 되면 열려요"; }
+      else { cls += S.coins >= it.price ? " buyable" : " locked"; rq = "🪙 "+it.price; }
+      el.className = cls;
+      el.innerHTML = '<div class="ic">'+it.icon+'</div><div class="nm">'+it.name+'</div><div class="rq">'+rq+'</div>';
+      el.onclick = () => clickItem(it);
+      grid.appendChild(el);
+    });
+    sec.appendChild(grid);
+  });
+  const legacy = loadLegacy();
+  if (legacy.length) {
+    const hof = document.createElement("div"); hof.className = "hof";
+    hof.innerHTML = '<h3>🏆 명예의 전당</h3><div class="sub">대장까지 모든 작전을 완수한 전설의 해병들</div>';
+    const g = document.createElement("div"); g.className = "hof-grid";
+    legacy.forEach((lg,i) => {
+      const s = document.createElement("div"); s.className = "statue";
+      s.innerHTML = '<div class="figure"><div class="inner">'+lg.markup+'</div></div>'
+        +'<div class="base">'+(i+1)+'기 · '+lg.name+' 대장<br>작전 성공 '+lg.days+'일 · '+lg.total+'%</div>';
+      g.appendChild(s);
+    });
+    hof.appendChild(g); sec.appendChild(hof);
+  }
+}
+function clickItem(it) {
+  if (itemAvailable(it)) {
+    if (S.equipped[it.id]) delete S.equipped[it.id];
+    else {
+      if (it.cat !== "badge") ITEMS.filter(x=>x.cat===it.cat).forEach(x=>delete S.equipped[x.id]);
+      S.equipped[it.id] = true;
+    }
+    save(); renderAvatar(); return;
+  }
+  if (it.type==="rank") { showPopup("🔒","아직 잠겨 있어요","["+RANKS[it.rank].name+"] 계급이 되면 잠금이 풀려요! 매일 임무를 완수하자!"); return; }
+  if (S.coins < it.price) { showPopup("🪙","골드가 부족해요!",it.name+"은(는) 🪙"+it.price+" 필요! 임무 완수와 유격 훈련으로 골드를 모으자!"); return; }
+  if (confirm(it.icon+" "+it.name+"을(를) 🪙"+it.price+"에 살까요?")) {
+    S.coins -= it.price; S.owned[it.id] = true;
+    if (it.cat !== "badge") ITEMS.filter(x=>x.cat===it.cat).forEach(x=>delete S.equipped[x.id]);
+    S.equipped[it.id] = true;
+    save(); renderAll();
+    showPopup(it.icon,"보급품 획득!",it.name+" 구매 완료! 캐릭터에 바로 장착했다!");
+  }
+}
+const G = { on:false, y:0, vy:0, obs:[], dodged:0, speed:3.2, spawnT:0, raf:null };
+const MAX_PLAYS = 3;
+function playsToday() { return S.gamePlays[todayStr()] || 0; }
+function gameReward(score) {
+  if (score >= 300) return 20;
+  if (score >= 200) return 15;
+  if (score >= 100) return 10;
+  return 2;
+}
+function renderGameInfo() {
+  document.getElementById("playsLeft").textContent = "오늘 남은 훈련: "+Math.max(0,MAX_PLAYS-playsToday())+"회";
+  document.getElementById("gPlayerInner").innerHTML = avatarMarkup();
+  document.getElementById("gameStartBtn").disabled = playsToday() >= MAX_PLAYS;
+  document.getElementById("gameStartBtn").textContent = playsToday() >= MAX_PLAYS ? "오늘 훈련 끝! 내일 다시!" : "훈련 시작!";
+}
+function startGame() {
+  if (playsToday() >= MAX_PLAYS || G.on) return;
+  S.gamePlays[todayStr()] = playsToday()+1; save();
+  G.on = true; G.y = 0; G.vy = 0; G.obs.forEach(o=>o.el.remove()); G.obs = [];
+  G.dodged = 0; G.speed = 3.2; G.spawnT = 0;
+  document.getElementById("gameMsg").style.display = "none";
+  document.getElementById("gScore").textContent = "0점";
+  G.raf = requestAnimationFrame(loop);
+}
+function jump() { if (G.on && G.y <= 0.5) G.vy = 13.5; }
+document.getElementById("gameStage").addEventListener("pointerdown", jump);
+document.addEventListener("keydown", e => { if (e.code==="Space") jump(); });
+function loop() {
+  if (!G.on) return;
+  G.vy -= 0.7; G.y = Math.max(0, G.y + G.vy);
+  if (G.y === 0) G.vy = 0;
+  document.getElementById("gPlayer").style.bottom = (14 + G.y) + "px";
+  G.spawnT -= 1;
+  if (G.spawnT <= 0) {
+    G.spawnT = 55 + Math.random()*45 - Math.min(25, G.dodged);
+    const em = ["🧂","🍜","🦠","🍟","🍕"][Math.floor(Math.random()*5)];
+    const el = document.createElement("div");
+    el.className = "g-ob"; el.textContent = em;
+    const stage = document.getElementById("gameStage");
+    el.style.left = stage.clientWidth + "px";
+    stage.appendChild(el);
+    G.obs.push({ el:el, x:stage.clientWidth, passed:false });
+  }
+  for (let i=G.obs.length-1; i>=0; i--) {
+    const o = G.obs[i];
+    o.x -= G.speed;
+    o.el.style.left = o.x + "px";
+    if (!o.passed && o.x < 14) {
+      o.passed = true; G.dodged += 1; G.speed = Math.min(8, G.speed + 0.18);
+      document.getElementById("gScore").textContent = (G.dodged*10) + "점";
+    }
+    if (o.x < -40) { o.el.remove(); G.obs.splice(i,1); continue; }
+    if (o.x < 70 && o.x + 26 > 26 && G.y < 34) { endGame(); return; }
+  }
+  G.raf = requestAnimationFrame(loop);
+}
+function endGame() {
+  G.on = false; cancelAnimationFrame(G.raf);
+  const score = G.dodged * 10;
+  const coins = gameReward(score);
+  S.coins += coins; save();
+  G.obs.forEach(o=>o.el.remove()); G.obs = [];
+  document.getElementById("gameMsg").style.display = "flex";
+  renderGameInfo(); renderRank();
+  const nextTier = score >= 300 ? "" : score >= 200 ? " 300점을 넘기면 🪙20!" : score >= 100 ? " 200점을 넘기면 🪙15!" : " 100점을 넘기면 🪙10을 받을 수 있다!";
+  showPopup(score>=100?"🏆":"💥","훈련 종료!",callsign()+" 대원, 장애물 "+G.dodged+"개 돌파 — "+score+"점! 🪙"+coins+" 획득!"+nextTier+(playsToday()>=MAX_PLAYS?" 오늘 훈련은 여기까지! 눈도 쉬어야 진짜 해병!":""));
+}
+function showEnding(preview) {
+  endingIsPreview = !!preview;
+  const c = document.getElementById("creditsInner");
+  c.innerHTML = '<div style="height:30px"></div>'
+    +'<p class="fw">🎆🎇🎆</p><h1>작전명: 건강 사수</h1><p class="small">— 임무 완수 —</p>'
+    +'<div class="hr"></div><div style="margin:10px auto">'+insigniaHTML(18)+'</div>'
+    +'<h2>'+callsign()+' 대장 진급을 명 받았습니다</h2>'
+    +'<p>그대는 <b style="color:#ffd23f">장군의 자질</b>을 획득하였다.</p>'
+    +'<p>그대에게는 <b style="color:#ffd23f">해병대의 피</b>가 흐르고 있다.</p>'
+    +'<div class="hr"></div><h2>📋 작전 기록</h2>'
+    +'<p>총 작전 성공일 — <b style="color:#ffd23f">'+S.perfectDays+'일</b><br>누적 점수 — <b style="color:#ffd23f">'+S.total+'%</b><br>최종 계급 — <b style="color:#ffd23f">대장</b></p>'
+    +'<div class="hr"></div><p>지금까지 수고 많았다.</p>'
+    +'<p>약 챙겨 먹기, 소변 검사, 싱겁게 먹기, 손 씻기 —<br>그대가 매일 해낸 작은 임무들이<br>그대의 몸을 지키는 가장 강한 무기였다.</p>'
+    +'<p><b style="color:#ffd23f">앞으로도 지금처럼<br>꾸준히 건강을 지키기 바란다.</b></p>'
+    +'<div class="hr"></div><p style="font-size:1.1rem">한 번 해병은 영원한 해병!</p><h1>충성! 🫡</h1>'
+    +'<p class="small" style="margin-top:40px">출연: '+callsign()+' 대장<br>소속: 대한민국 해병대 건강수호단<br>제작: 본부(보호자) & 주치의 선생님</p>'
+    +'<p class="fw" style="margin-top:30px">🎖️</p><div style="height:60px"></div>';
+  document.getElementById("endingFinal").classList.remove("show");
+  document.getElementById("endingOverlay").classList.add("show");
+  c.style.animation = "none"; void c.offsetHeight; c.style.animation = "";
+  c.onanimationend = showEndingFinal;
+  S.endingSeen = true; save();
+}
+function showEndingFinal() {
+  document.getElementById("efNewBtn").style.display = endingIsPreview ? "none" : "block";
+  document.getElementById("efMsg").innerHTML = endingIsPreview
+    ? "(미리보기 모드 — 실제 기록은 초기화되지 않습니다)"
+    : callsign()+" 대장, 모든 작전을 완수했다!<br>새로 시작하면 <b style='color:#ffd23f'>"+callsign()+"</b>의 캐릭터가<br><b style='color:#ffd23f'>황금 동상</b>이 되어 명예의 전당에 영원히 보존된다!";
+  document.getElementById("endingFinal").classList.add("show");
+}
+function endingNewGame() {
+  if (!confirm("🏆 명예 전역\n\n["+callsign()+"] 캐릭터가 황금 동상으로 [명예의 전당]에 보존되고,\n계급·점수·골드·아이템·기록은 처음부터 다시 시작합니다.\n\n진행할까요?")) return;
+  const legacy = loadLegacy();
+  legacy.push({ name:callsign(), days:S.perfectDays, total:S.total, markup:avatarMarkup(), date:todayStr() });
+  localStorage.setItem(LKEY, JSON.stringify(legacy));
+  localStorage.removeItem(KEY); S = load(); save();
+  document.getElementById("endingFinal").classList.remove("show");
+  document.getElementById("endingOverlay").classList.remove("show");
+  document.body.classList.remove("demo");
+  renderAll();
+  showPopup("🏆","명예의 전당 등록 완료!","전설의 해병이 황금 동상으로 보존되었다! 캐릭터 탭 맨 아래에서 확인할 수 있다. 이제 새로운 해병의 이야기를 시작하자!");
+  setTimeout(()=>openNamePopup(true), 400);
+}
+function closeEnding() {
+  document.getElementById("endingFinal").classList.remove("show");
+  document.getElementById("endingOverlay").classList.remove("show");
+  renderAll();
+}
+function moveMonth(d) { calYM.setMonth(calYM.getMonth()+d); renderCal(); }
+function renderCal() {
+  if (!calYM) calYM = new Date(curDate().getFullYear(), curDate().getMonth(), 1);
+  const y = calYM.getFullYear(), m = calYM.getMonth();
+  document.getElementById("calTitle").textContent = y+"년 "+(m+1)+"월";
+  const grid = document.getElementById("calGrid");
+  grid.innerHTML = "";
+  ["일","월","화","수","목","금","토"].forEach(d => { const e=document.createElement("div"); e.className="cal-dow"; e.textContent=d; grid.appendChild(e); });
+  const first = new Date(y,m,1).getDay(), days = new Date(y,m+1,0).getDate();
+  for (let i=0;i<first;i++){ const e=document.createElement("div"); e.className="cal-cell empty"; grid.appendChild(e); }
+  const tStr = todayStr(); let perfect=0, partial=0, urineAbn=0;
+  for (let d=1;d<=days;d++) {
+    const ds = y+"-"+String(m+1).padStart(2,"0")+"-"+String(d).padStart(2,"0");
+    const h = S.history[ds];
+    const e = document.createElement("div");
+    let cls = "cal-cell", stamp = "";
+    if (h) {
+      if (h.perfect) { cls+=" perfect"; stamp="🎖️"; perfect++; }
+      else if (h.done>0) { cls+=" partial"; stamp="🔸"; partial++; }
+      if (h.urine && h.urine!=="음성" && h.urine!=="검사 안 함") urineAbn++;
+    }
+    if (ds===tStr) cls+=" today-cell";
+    e.className = cls;
+    e.innerHTML = '<span>'+d+'</span><span class="stamp">'+stamp+'</span>';
+    grid.appendChild(e);
+  }
+  document.getElementById("calSummary").innerHTML =
+    '📊 <b>'+(m+1)+'월 작전 결과</b><br>🎖️ 작전 성공: <b>'+perfect+'일</b> · 🔸 일부 완료: <b>'+partial+'일</b><br>'
+    +'🔬 단백뇨 이상 소견(± 이상): <b>'+urineAbn+'회</b> — 병원 방문 시 이 화면을 보여주세요!';
+}
+function goTab(t) {
+  ["mission","avatar","game","rank","record"].forEach(x => {
+    document.getElementById("page-"+x).classList.toggle("on", x===t);
+    document.getElementById("tab-"+x).classList.toggle("on", x===t);
+  });
+  if (t==="record") renderCal();
+  if (t==="avatar") renderAvatar();
+  if (t==="game") renderGameInfo();
+  if (t==="rank") renderRankPage();
+}
+function showPopup(em,title,msg) {
+  document.getElementById("promoEmblem").innerHTML = em;
+  document.getElementById("promoTitle").textContent = title;
+  document.getElementById("promoMsg").textContent = msg;
+  document.getElementById("overlay").classList.add("show");
+}
+function closeOverlay(id) { document.getElementById(id).classList.remove("show"); }
+function openAdminGate() {
+  const pw = prompt("지휘관 암호를 입력하세요");
+  if (pw === "1234") {
+    document.getElementById("demoToggleBtn").textContent = S.demo ? "🎮 데모 모드 끄기" : "🎮 데모 모드 켜기";
+    document.getElementById("adminOverlay").classList.add("show");
+  } else if (pw !== null) alert("암호가 틀렸습니다!");
+}
+function adminAddPts(n) { S.total = Math.max(0, S.total+n); save(); renderAll(); }
+function adminAddCoins(n) { S.coins = Math.max(0, S.coins+n); save(); renderAll(); }
+function toggleDemo() {
+  S.demo = !S.demo;
+  if (!S.demo) S.dayOffset = 0;
+  S.today={}; S.urineResult=""; S.confirmed=false; S.rescue=null; S.lastDate=todayStr();
+  save();
+  document.body.classList.toggle("demo", S.demo);
+  document.getElementById("demoToggleBtn").textContent = S.demo ? "🎮 데모 모드 끄기" : "🎮 데모 모드 켜기";
+  renderAll();
+}
+function resetAll() {
+  if (confirm("정말 모든 기록을 초기화할까요?\n명예의 전당 동상까지 전부 삭제됩니다. 되돌릴 수 없습니다!")) {
+    localStorage.removeItem(KEY); localStorage.removeItem(LKEY);
+    S = load(); document.body.classList.remove("demo");
+    closeOverlay("adminOverlay"); renderAll();
+    openNamePopup(true);
+  }
+}
+function renderAll() {
+  renderMissions(); renderRank(); renderAvatar(); renderGameInfo();
+  if (document.getElementById("page-record").classList.contains("on")) renderCal();
+  if (document.getElementById("page-rank").classList.contains("on")) renderRankPage();
+}
+document.body.classList.toggle("demo", S.demo);
+renderAll();
+if (!S.name) openNamePopup(true);
+else checkRescue();
+</script>
+</body>
+</html>
